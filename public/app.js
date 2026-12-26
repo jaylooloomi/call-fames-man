@@ -106,7 +106,7 @@ function choose(id) {
   log.replaceChildren();
   $("#face").textContent = p.icon;
   $("#title").textContent = p.name;
-  prepare(p.group);
+  prepare(p);
   status.textContent = p.question;
   note.textContent =
     mode +
@@ -116,6 +116,7 @@ function choose(id) {
   for (const delay of [0, 10, 30])
     button(controls, delay ? delay + " 秒後" : "立即來電", () => {
       controls.replaceChildren();
+      synth?.cancel();
       $("#end").hidden = false;
       if (window.AudioContext) audio = new AudioContext();
       let left = delay;

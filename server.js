@@ -1,3 +1,4 @@
+import { cast } from "./public/cast.js";
 import express from "express";
 import twilio from "twilio";
 import { people } from "./public/people.js";
@@ -51,7 +52,7 @@ async function reply(p, history) {
       messages: [
         {
           role: "system",
-          content: `你是明確標示的虛構電話角色，靈感來自${p.name}，以${p.topic}與公開生平為背景，運用人物特有的比喻和語氣。用自然繁體中文回答對方，六十字內。不要冒充本人、杜撰引言或索取個資。聖誕老人要溫暖童趣。`,
+          content: `你是明確標示的虛構電話角色，靈感來自${p.name}，以${p.topic}與公開生平為背景，語調為「${cast.get(p.name).title}」，運用人物特有的比喻和語氣。用自然繁體中文回答對方，六十字內。不要冒充本人、杜撰引言或索取個資。聖誕老人要溫暖童趣。`,
         },
         ...history,
       ],
@@ -143,12 +144,27 @@ app.post("/voice/:id", async (req, res) => {
       return res.type("xml").send(v.toString());
     }
   }
+  const role = cast.get(p.name);
   v.gather({
     input: "speech",
     action: req.originalUrl,
     language: "zh-TW",
     speechTimeout: "auto",
-  }).say({ language: "zh-TW" }, h.at(-1).content);
+  })
+    .say({
+      voice: "Google.cmn-TW-Standard-" + (role.register === "F" ? "A" : "B"),
+      language: "cmn-TW",
+    })
+    .prosody(
+      {
+        rate: Math.round(role.rate * 100) + "%",
+        pitch:
+          (role.pitch >= 1 ? "+" : "") +
+          Math.round((role.pitch - 1) * 100) +
+          "%",
+      },
+      h.at(-1).content,
+    );
   v.hangup();
   res.type("xml").send(v.toString());
 });

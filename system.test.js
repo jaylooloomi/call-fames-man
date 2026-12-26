@@ -143,3 +143,31 @@ test("AI request and provider response via mock", async (t) => {
   });
   assert.deepEqual(await r.json(), { answer: "模擬答案" });
 });
+
+import { cast, preferred } from "./public/cast.js";
+test("all characters have distinct directions and Mandarin voice fallback", () => {
+  assert.equal(cast.size, people.length);
+  const male = { name: "Microsoft YunJhe", lang: "zh-TW" },
+    female = { name: "Mei-Jia", lang: "zh-TW" },
+    english = { name: "Aaron", lang: "en-US" };
+  for (const p of people) {
+    const role = cast.get(p.name);
+    assert.ok(
+      role.title &&
+        role.rate >= 0.8 &&
+        role.rate <= 1.15 &&
+        role.pitch >= 0.8 &&
+        role.pitch <= 1.15,
+    );
+    assert.equal(
+      preferred([english, female, male], role),
+      role.register === "F" ? female : male,
+    );
+    assert.equal(preferred([english], role), undefined);
+    assert.equal(preferred([female], role), female);
+  }
+  assert.equal(
+    new Set([...cast.values()].map((r) => [r.rate, r.pitch].join())).size,
+    101,
+  );
+});
