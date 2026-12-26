@@ -1,3 +1,11 @@
+import {
+  prepare,
+  finish,
+  background,
+  duck,
+  styleSpeech,
+  demo,
+} from "./scenes.js";
 import { people } from "./people.js";
 const $ = (s) => document.querySelector(s);
 const dialog = $("dialog"),
@@ -6,7 +14,10 @@ const dialog = $("dialog"),
   controls = $("#controls"),
   status = $("#status"),
   note = $("#note");
-const config = await fetch("/config").then((r) => r.json());
+const standalone =
+  location.hostname.endsWith(".github.io") ||
+  location.pathname.startsWith("/call-fames-man/");
+const config = standalone ? {} : await fetch("/config").then((r) => r.json());
 const mode = config.ai ? "AI 模擬" : "腳本體驗";
 $("#mode").textContent = "● " + mode;
 function button(parent, label, fn) {
@@ -72,6 +83,7 @@ let timer,
   session = 0;
 function stop() {
   session++;
+  finish();
   clearInterval(timer);
   audio?.close();
   audio = null;
@@ -94,6 +106,7 @@ function choose(id) {
   log.replaceChildren();
   $("#face").textContent = p.icon;
   $("#title").textContent = p.name;
+  prepare(p.group);
   status.textContent = p.question;
   note.textContent =
     mode +
@@ -151,6 +164,7 @@ function choose(id) {
     });
 }
 function connect(id, p, token) {
+  background();
   const history = [];
   let busy = false;
   form.hidden = false;
@@ -181,9 +195,11 @@ function connect(id, p, token) {
     r.onend = () => {
       if (rec === r) {
         rec = null;
+        duck(false);
         mic.textContent = "🎙 麥克風";
       }
     };
+    duck(true);
     r.start();
   });
   mic.hidden = !Recognition;
@@ -198,7 +214,15 @@ function connect(id, p, token) {
     if (!me && synth && !muted) {
       const u = new SpeechSynthesisUtterance(text);
       u.lang = "zh-TW";
+      styleSpeech(u);
+      u.onstart = () => {
+        if (token === session) duck(true);
+      };
+      u.onend = () => {
+        if (token === session) duck(false);
+      };
       u.onerror = () => {
+        if (token === session) duck(false);
         if (token === session && !muted)
           note.textContent = "朗讀中斷或語音不可用，請閱讀字幕";
       };
@@ -213,6 +237,10 @@ function connect(id, p, token) {
     add(text, true);
     status.textContent = "思考中…";
     try {
+      if (standalone) {
+        add(demo(p, text, history.length / 2 - 1));
+        return;
+      }
       const r = await post("/chat", { id, history: history.slice(-12) });
       const data = await r.json();
       if (session === token) add(data.answer);
@@ -233,5 +261,10 @@ function connect(id, p, token) {
     e.preventDefault();
     send(form.elements[0].value);
   };
-  add("你好！我是" + p.name + "的模擬角色。" + p.question);
+  add(
+    (id === 0 ? "呵呵呵，聖誕快樂！我是" : "你好！我是") +
+      p.name +
+      "的模擬角色。" +
+      p.question,
+  );
 }

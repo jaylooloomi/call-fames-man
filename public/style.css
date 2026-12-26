@@ -244,3 +244,35 @@ form input {
     height: 70px;
   }
 }
+#sound {
+  font-size: 13px;
+  color: #e2ece5;
+  margin: 8px auto;
+}
+select {
+  border: 0;
+  border-radius: 10px;
+  padding: 8px 4px;
+  background: #27584e;
+  color: white;
+  margin: 3px 0;
+}
+dialog {
+  max-height: 94dvh;
+  overflow: auto;
+}
+@media (max-height: 800px) {
+  dialog {
+    padding: 12px;
+  }
+  #face {
+    font-size: 26px;
+  }
+  #log {
+    max-height: 19dvh;
+  }
+  dialog p,
+  dialog h2 {
+    margin: 6px;
+  }
+}
