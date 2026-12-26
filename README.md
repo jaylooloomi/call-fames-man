@@ -26,7 +26,7 @@ npm test 使用 Chromium，預設 /usr/bin/chromium，可用 CHROME 指定執行
 
 ## 手機體驗版
 
-https://jaylooloomi.github.io/call-fames-man/ 使用純前端腳本。點預約來電、立即來電、接聽，保持分頁開啟並開啟媒體音量。配音在下一句生效。五段原創情境配樂各 30 秒，含環境聲，循環播放，可切換或關閉。接聽後才開始播放。GitHub Pages 不使用伺服器金鑰或外撥。更新部署時執行 `git subtree push --prefix public origin gh-pages`。
+https://jaylooloomi.github.io/call-fames-man/ 使用純前端腳本。點預約來電、立即來電、接聽，保持分頁開啟並開啟媒體音量。配音在下一句生效。五段原創情境配樂各 30 秒，含環境聲，循環播放，可切換或關閉。接聽後才開始播放。GitHub Pages 不使用伺服器金鑰或外撥。更新部署時執行 `sh scripts/pages.sh`。
 
 五位代理依設定書面評分（未試聽），順序為溫暖長者、歡樂精靈、自然說書。
 
