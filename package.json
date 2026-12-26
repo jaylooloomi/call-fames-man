@@ -1,0 +1,29 @@
+{
+  "name": "call-fames-man",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jaylooloomi/call-fames-man.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/jaylooloomi/call-fames-man/issues"
+  },
+  "homepage": "https://github.com/jaylooloomi/call-fames-man#readme",
+  "dependencies": {
+    "express": "^5.3.0",
+    "twilio": "^6.4.1"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}

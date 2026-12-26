@@ -1,0 +1,145 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { chromium } from "playwright-core";
+import twilio from "twilio";
+import { people } from "./public/people.js";
+import { setTimeout as sleep } from "node:timers/promises";
+const base = "http://127.0.0.1:3139";
+test("catalog, phone webhook and browser", async (t) => {
+  const server = spawn(process.execPath, ["server.js"], {
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      PORT: "3139",
+      OPENAI_API_KEY: "",
+      TWILIO_AUTH_TOKEN: "test",
+      TWILIO_ACCOUNT_SID: "test",
+      CALL_PIN: "test",
+      FROM_NUMBER: "test",
+      TO_NUMBER: "test",
+      PUBLIC_URL: base,
+    },
+  });
+  t.after(() => server.kill());
+  for (let i = 0; i < 50; i++) {
+    try {
+      await fetch(base);
+      break;
+    } catch {
+      await sleep(100);
+    }
+  }
+  const post = (path, obj) =>
+    fetch(base + path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(obj),
+    });
+  assert.equal(new Set(people.map((p) => p.name)).size, 101);
+  assert.equal((await post("/dial", { id: 1, pin: "wrong" })).status, 403);
+  assert.equal(
+    (await post("/chat", { id: 101, history: ["a", "b"] })).status,
+    400,
+  );
+  for (const [id, p] of people.entries()) {
+    const url = base + "/voice/" + id;
+    const data = { CallSid: "call" + id };
+    const call = async () =>
+      fetch(url, {
+        method: "POST",
+        body: new URLSearchParams(data),
+        headers: {
+          "X-Twilio-Signature": twilio.getExpectedTwilioSignature(
+            "test",
+            url,
+            data,
+          ),
+        },
+      });
+    assert.equal(
+      (await fetch(url, { method: "POST", body: new URLSearchParams(data) }))
+        .status,
+      403,
+    );
+    assert.ok((await (await call()).text()).includes(p.question));
+    data.SpeechResult = "你是誰";
+    assert.ok((await (await call()).text()).includes(p.topic));
+  }
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME || "/usr/bin/chromium",
+    args: ["--no-sandbox"],
+  });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 375, height: 780 } });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.setDefaultTimeout(4000);
+  await page.addInitScript(() => {
+    window.spoken = [];
+    speechSynthesis.speak = (u) => window.spoken.push(u.text);
+    window.SpeechRecognition = class {
+      start() {
+        this.onresult({ results: [[{ transcript: "你是誰" }]] });
+        this.onend();
+      }
+    };
+  });
+  await page.goto(base);
+  const click = (s) => page.getByText(s, { exact: true }).click();
+  await page.waitForSelector("#grid button");
+  assert.equal(await page.locator("#grid button").count(), 100);
+  assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+  await page.click("#start");
+  await click("10 秒後");
+  await click("掛斷");
+  await page.click("#close");
+  await click("科學");
+  assert.equal(await page.locator("#grid button").count(), 10);
+  await page.fill("#search", "牛頓");
+  await page.click("#grid button");
+  await click("立即來電");
+  await page.click("#controls button");
+  await page.fill("form input", "你是誰");
+  await page.press("form input", "Enter");
+  await page.waitForSelector("#log p:nth-child(3)");
+  assert.match(await page.innerText("#log"), /萬有引力/);
+  await click("掛斷");
+  await page.click("#close");
+  await page.setViewportSize({ width: 1350, height: 900 });
+  await page.click("#start");
+  await click("立即來電");
+  await page.click("#controls button");
+  assert.match(await page.innerText("#log"), /聖誕老人/);
+  await page.click("#controls button:last-child");
+  await page.waitForSelector("#log p:nth-child(3)");
+  assert.match(await page.evaluate(() => window.spoken.at(-1)), /北極工坊/);
+  assert.deepEqual(errors, []);
+});
+test("AI request and provider response via mock", async (t) => {
+  const mock = `
+ globalThis.fetch=async(url,opts)=>{
+ const data=JSON.parse(opts.body)
+ if(!data.messages[0].content.includes("愛因斯坦")||data.messages.at(-1).content!=="時間")throw Error()
+ return Response.json({choices:[{message:{content:"模擬答案"}}]})
+ }
+ await import('./server.js')`;
+  const child = spawn(process.execPath, ["--input-type=module", "-e", mock], {
+    env: { ...process.env, PORT: "3140", OPENAI_API_KEY: "mock" },
+  });
+  t.after(() => child.kill());
+  for (let i = 0; i < 50; i++) {
+    try {
+      await fetch("http://127.0.0.1:3140");
+      break;
+    } catch {
+      await sleep(100);
+    }
+  }
+  const r = await fetch("http://127.0.0.1:3140/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: 1, history: ["你好", "時間"] }),
+  });
+  assert.deepEqual(await r.json(), { answer: "模擬答案" });
+});

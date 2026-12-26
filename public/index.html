@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>名人來電 • Hello Legends</title>
+  <link rel="stylesheet" href="style.css" />
+  <header>
+    <b><i>☎</i> 名人來電</b><small id="mode">模擬通話</small>
+  </header>
+  <main>
+    <section>
+      <div>
+        <small>✦　北極特別來電</small>
+        <h1>聖誕老人</h1>
+        <p>接起電話，和他聊聊今年的心願。</p>
+        <button id="start">☎　預約來電</button>
+      </div>
+      <svg viewBox="0 0 340 260" aria-hidden="true">
+        <circle cx="178" cy="150" r="124" fill="#ffcf72" />
+        <path
+          fill="#ed493b"
+          d="M42 270Q65 177 175 180T320 270 M88 103Q143 -54 292 65L265 76Q251 53 251 107"
+        />
+        <g fill="#fff8e6">
+          <circle cx="287" cy="69" r="22" />
+          <path
+            d="M85 108Q36 169 91 205Q91 231 128 232Q170 285 214 232Q255 230 255 201Q302 170 253 109"
+          />
+        </g>
+        <rect x="98" y="82" width="145" height="106" rx="48" fill="#fba579" />
+        <path
+          d="M90 102Q166 72 250 103"
+          stroke="#fffaf1"
+          stroke-width="35"
+          stroke-linecap="round"
+          fill="none"
+        />
+        <g fill="#292238">
+          <ellipse cx="141" cy="127" rx="5" ry="8" />
+          <ellipse cx="204" cy="127" rx="5" ry="8" />
+          <circle cx="172" cy="171" r="23" />
+        </g>
+        <path
+          fill="white"
+          d="M172 151Q157 129 113 168Q145 192 172 163Q200 193 231 168Q188 128 172 151"
+        />
+        <ellipse cx="172" cy="148" rx="19" ry="13" fill="#f36248" />
+        <path
+          d="M83 117Q46 168 117 216"
+          stroke="#162c37"
+          stroke-width="20"
+          fill="none"
+        />
+        <g fill="#162c37" transform="rotate(-25 90 160)">
+          <rect x="68" y="95" width="49" height="45" rx="15" />
+          <rect x="68" y="185" width="49" height="45" rx="15" />
+        </g>
+        <text x="24" y="66" fill="white" font-size="37">✦</text>
+        <text x="292" y="192" fill="white" font-size="30">✦</text>
+      </svg>
+    </section>
+    <article>
+      <h2>名人通訊錄 <small id="count"></small></h2>
+      <input id="search" placeholder="搜尋人物或主題" type="search" />
+    </article>
+    <nav></nav>
+    <div id="grid"></div>
+    <footer>
+      所有人物均為模擬角色，使用合成語音。對話內容可能不符合史實。
+    </footer>
+  </main>
+  <dialog>
+    <button id="close" aria-label="關閉">×</button>
+    <div id="face"></div>
+    <h2 id="title"></h2>
+    <p id="status"></p>
+    <div id="controls"></div>
+    <div id="log" aria-live="polite"></div>
+    <form hidden>
+      <input maxlength="500" placeholder="輸入訊息" required /><button>
+        送出
+      </button>
+    </form>
+    <small id="note"></small><button hidden id="end">掛斷</button>
+  </dialog>
+  <script type="module" src="app.js"></script>
+</html>
