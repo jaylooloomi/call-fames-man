@@ -276,3 +276,10 @@ dialog {
     margin: 6px;
   }
 }
+#speaker {
+  max-width: 65%;
+  text-overflow: ellipsis;
+}
+#listen {
+  padding: 7px 12px;
+}
