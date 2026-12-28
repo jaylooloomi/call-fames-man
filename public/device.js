@@ -85,8 +85,12 @@ export async function answer(id, history, signal) {
       cast.get(p.name).title +
       "，熟悉" +
       p.topic +
-      "。用繁體中文親切回答電話，最多兩句，勿索取個資。",
+      "。這是虛構的角色電話。請直接回答對方的問題，用一句簡短的繁體中文。不要自我介紹，不要索取個資。" +
+      (id === 0 ? "從北極馴鹿或雪橇的角度談聖誕心願。" : "用生活比喻解釋。"),
   );
+  prompt +=
+    chat("user", "你好，你是誰？") +
+    chat("assistant", "我是" + p.name + "的模擬角色。" + p.question);
   history
     .slice(-5)
     .forEach(
@@ -99,9 +103,16 @@ export async function answer(id, history, signal) {
       stopTokens: [151645, 151643],
       abortSignal: signal,
       useCache: true,
-      sampling: { temp: 0.55 },
+      sampling: { temp: 0.32, penalty_repeat: 1.15, penalty_last_n: 48 },
     },
   );
   const text = response.trim();
+  if (
+    !text ||
+    /(.{1,8})\1{3,}/u.test(text) ||
+    (/我叫|我的名字是/.test(text) && !text.includes(p.name))
+  ) {
+    return "抱歉，我沒聽清楚。可以換個說法再說一次嗎？";
+  }
   return text.match(/^[\s\S]*?[。！？](?:[^。！？]*[。！？])?/)?.[0] || text;
 }

@@ -50,9 +50,14 @@ try {
     paths = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
-    if (r.url().includes("/api/")) console.log(r.status(), r.url());
+    if (r.url().startsWith(base + "/api/")) console.log(r.status(), r.url());
   });
-  page.on("request", (r) => paths.push(new URL(r.url()).pathname));
+  const posts = [];
+  page.on("request", (r) => {
+    const url = new URL(r.url());
+    if (url.origin === new URL(base).origin) paths.push(url.pathname);
+    if (r.method() === "POST") posts.push(url.origin);
+  });
   await page.addInitScript(() => {
     window.played = 0;
     const start = AudioBufferSourceNode.prototype.start;
@@ -67,6 +72,7 @@ try {
     navigator.mediaDevices.getUserMedia = async (options) =>
       (window.testStream = await get(options));
   });
+  if (device) await page.route(base + "/**", (route) => route.continue());
   await page.goto(base + "/?sandbox=voice");
   for (const selector of ["#start", "#grid button"]) {
     const before = await page.evaluate(() => window.played);
@@ -111,8 +117,10 @@ try {
     await page.tap("#close");
   }
   assert(!paths.includes("/dial"));
-  if (device) assert(!paths.some((p) => p.startsWith("/api/")));
-  else assert(paths.includes("/api/hear") && paths.includes("/api/answer"));
+  if (device) {
+    assert(!paths.some((p) => p.startsWith("/api/")));
+    assert.deepEqual(posts, []);
+  } else assert(paths.includes("/api/hear") && paths.includes("/api/answer"));
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

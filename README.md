@@ -4,6 +4,19 @@
 
 繁體中文網頁通話與可選的 Twilio 真實外撥。使用合成語音，沒有複製名人聲音。人物為虛構演繹，無本人背書。
 
+## 公開 AI 語音沙盒
+
+[手機開啟或分享](https://jaylooloomi.github.io/call-fames-man/?sandbox=voice)。不用帳號或金鑰，沒有真實外撥。選人物、按「載入 AI」，再按「開啟麥克風對話」。建議戴耳機並在看到「正在聽」後開始說話。停頓約一秒送出，聽完回答再繼續說。離開頁面會結束收音。
+
+首次約 500–550 MB，建議使用 Wi-Fi。模型分段快取，清除網站資料後需重抓。需要支援 WebAssembly SIMD、AudioWorklet 和麥克風的現代瀏覽器。低記憶體手機可能無法載入。可改用[輕量模擬版](https://jaylooloomi.github.io/call-fames-man/?sandbox=1)。
+
+GitHub Pages 公開版從 Hugging Face 和 jsDelivr 下載模型與執行檔。Whisper Tiny 與 Qwen2.5-0.5B-Instruct Q4_0 在瀏覽器辨識和生成，沒有傳送音訊或對話給專案後端。裝置朗讀服務可能連網，無可用中文聲線時改用裝置內的 Icefall VITS AISHELL-3。與私人伺服器的模型不同，誤聽、回答錯誤與等待時間皆可能增加。
+
+在備有 Chromium、ffmpeg 和中文語音測試檔的環境執行：
+```sh
+DEVICE=1 BASE_URL=https://jaylooloomi.github.io/call-fames-man SAMPLE=/path/to/sample.wav npm run test:voice
+```
+
 ## 本機體驗
 
 使用 Node.js 24，執行 npm ci 和 npm start，開啟 http://localhost:3000 。選聖誕老人或搜尋人物，立即來電或倒數 10、30 秒。保持頁面在前景，接聽後按一次麥克風說一句話，也可以打字。瀏覽器背景節流可能延遲響鈴。麥克風需 localhost 或 HTTPS、權限與支援 Web Speech API 的瀏覽器。朗讀取決於裝置中文語音包。
@@ -28,7 +41,7 @@ npm test 使用 Chromium，預設 /usr/bin/chromium，可用 CHROME 指定執行
 
 ## 手機體驗版
 
-GitHub Pages 版本使用純前端腳本。點預約來電、立即來電、接聽，保持分頁開啟並開啟媒體音量。配音在下一句生效。五段原創情境配樂各 30 秒，含環境聲，循環播放，可切換或關閉。接聽後才開始播放。GitHub Pages 不使用伺服器金鑰或外撥。更新部署時執行 `sh scripts/pages.sh`。
+GitHub Pages 首頁預設使用純前端腳本。點預約來電、立即來電、接聽，保持分頁開啟並開啟媒體音量。配音在下一句生效。五段原創情境配樂各 30 秒，含環境聲，循環播放，可切換或關閉。接聽後才開始播放。GitHub Pages 不使用伺服器金鑰或外撥。更新部署時執行 `sh scripts/pages.sh`。
 
 五位代理依設定書面評分（未試聽），順序為溫暖長者、歡樂精靈、自然說書。
 
