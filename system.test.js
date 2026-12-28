@@ -121,6 +121,44 @@ test("catalog, phone webhook and browser", async (t) => {
     responses.push(await page.locator("#log p").last().innerText());
   }
   assert.equal(new Set(responses.slice(-3)).size, 3);
+  const calls = [];
+  page.on("request", (r) => {
+    if (r.method() !== "GET" || r.url().endsWith("/config"))
+      calls.push(r.url());
+  });
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.goto(base + "/?sandbox=1");
+  for (const value of ["busy", "missed", "fail", "ok"]) {
+    await page.selectOption("#scenario", value);
+    await page
+      .locator(value === "ok" ? "#grid button" : "#start")
+      .first()
+      .click();
+    await click("模擬外撥");
+    if (value === "busy" || value === "missed") {
+      await page
+        .locator("#status")
+        .filter({ hasText: value === "busy" ? "對方忙線" : "未接來電" })
+        .waitFor({ timeout: 8500 });
+    } else {
+      await click("☎ 接聽");
+      assert.equal(await page.getByText("🎙 麥克風").isVisible(), false);
+      await click("模擬說話");
+      if (value === "fail") {
+        await page.waitForSelector("#note:text('模擬連線失敗')");
+        assert.equal(await page.inputValue("form input"), "聖誕快樂");
+        await click("送出");
+      }
+      await page.waitForSelector("#log p:nth-child(3)");
+      assert.match(
+        await page.innerText("#log"),
+        value === "ok" ? /相對論/ : /雪橇/,
+      );
+      await click("掛斷");
+    }
+    await page.click("#close");
+  }
+  assert.deepEqual(calls, []);
   assert.deepEqual(errors, []);
 });
 test("AI request and provider response via mock", async (t) => {

@@ -283,3 +283,47 @@ dialog {
 #listen {
   padding: 7px 12px;
 }
+#toggle {
+  font-size: 14px;
+  color: #114a40;
+  font-weight: bold;
+  padding: 9px;
+  background: #e0ede5;
+  border-radius: 12px;
+  text-decoration: none;
+}
+#lab {
+  padding: 16px;
+  background: #fff1cc;
+  border-radius: 18px;
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+#lab label {
+  display: inline-block;
+  margin-left: 10px;
+}
+#lab p {
+  margin: 8px 0 0;
+}
+#events {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 0;
+  margin: 8px 0 0;
+  list-style: none;
+}
+#events li {
+  background: white;
+  border-radius: 14px;
+  padding: 4px 9px;
+}
+@media (max-width: 450px) {
+  header {
+    font-size: 16px;
+  }
+  header small {
+    font-size: 11px;
+  }
+}
