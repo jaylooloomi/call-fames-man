@@ -1,3 +1,4 @@
+import { spokenReply } from "./spoken-reply.js";
 import { Wllama } from "https://cdn.jsdelivr.net/npm/@wllama/wllama@2.4.0/esm/index.min.js";
 import {
   pipeline,
@@ -106,13 +107,5 @@ export async function answer(id, history, signal) {
       sampling: { temp: 0.32, penalty_repeat: 1.15, penalty_last_n: 48 },
     },
   );
-  const text = response.trim();
-  if (
-    !text ||
-    /(.{1,8})\1{3,}/u.test(text) ||
-    (/我叫|我的名字是/.test(text) && !text.includes(p.name))
-  ) {
-    return "抱歉，我沒聽清楚。可以換個說法再說一次嗎？";
-  }
-  return text.match(/^[\s\S]*?[。！？](?:[^。！？]*[。！？])?/)?.[0] || text;
+  return spokenReply(response, p.name);
 }

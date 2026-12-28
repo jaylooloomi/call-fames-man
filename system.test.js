@@ -216,3 +216,18 @@ test("all characters have distinct directions and Mandarin voice fallback", () =
     101,
   );
 });
+
+import { spokenReply } from "./public/spoken-reply.js";
+test("public calls reject repeated text and conflicting introductions", () => {
+  for (const bad of [
+    "我的名字叫冰川，是一個無聲的角色。",
+    "大家好，我是來來來來來來來。",
+    "我叫張三。",
+  ]) {
+    assert.match(spokenReply(bad, "聖誕老人"), /再說一次/);
+  }
+  assert.equal(
+    spokenReply("我是聖誕老人。想去哪裡？", "聖誕老人"),
+    "我是聖誕老人。想去哪裡？",
+  );
+});
