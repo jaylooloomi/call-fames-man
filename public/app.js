@@ -1,3 +1,4 @@
+import { startLive } from "./live.js";
 import {
   prepare,
   finish,
@@ -32,7 +33,24 @@ function trace(message) {
 }
 const config =
   sandbox || standalone ? {} : await fetch("/config").then((r) => r.json());
-const mode = sandbox ? "測試沙盒" : config.ai ? "AI 模擬" : "腳本體驗";
+const live = !!config.voice;
+let endLive;
+if (live) {
+  $("#toggle").href = "?sandbox=1";
+  $("#toggle").textContent = "模擬測試";
+  const lab = $("#lab");
+  lab.hidden = false;
+  lab.innerHTML =
+    "<strong>即時 AI 語音沙盒</strong><p>選擇人物，開啟麥克風後用中文交談。停頓時自動送出，聽完回覆再說下一句。音訊與文字由私人雲端處理，裝置朗讀可能使用系統語音服務。請勿透露個資。全程不撥電話。</p>";
+  $("#start").textContent = "🎙 和聖誕老人說話";
+}
+const mode = live
+  ? "AI 語音"
+  : sandbox
+    ? "測試沙盒"
+    : config.ai
+      ? "AI 模擬"
+      : "腳本體驗";
 $("#mode").textContent = "● " + mode;
 function button(parent, label, fn) {
   const b = document.createElement("button");
@@ -100,6 +118,8 @@ function stop(reason = "關閉") {
   if (!$("#end").hidden) trace(reason);
   clearTimeout(pending);
   session++;
+  endLive?.();
+  endLive = null;
   finish();
   clearInterval(timer);
   audio?.close();
@@ -136,6 +156,18 @@ function choose(id) {
       "沙盒 · " + scenario.selectedOptions[0].textContent + " · 不會撥出電話";
   }
   dialog.showModal();
+  if (live) {
+    note.textContent =
+      "允許收音後，會將每段語音送至私人雲端辨識。切換到背景會掛斷。";
+    button(controls, "開啟麥克風對話", () => {
+      controls.replaceChildren();
+      synth?.cancel();
+      $("#end").hidden = false;
+      background();
+      endLive = startLive(id, p, () => $("#end").click());
+    });
+    return;
+  }
   for (const delay of sandbox ? [1] : [0, 10, 30])
     button(
       controls,

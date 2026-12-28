@@ -46,3 +46,14 @@ GitHub Pages 版本使用純前端腳本。點預約來電、立即來電、接�
 ## 通話沙盒
 
 [開啟沙盒](https://jaylooloomi.github.io/call-fames-man/?sandbox=1) 或在本機網址後加上 `?sandbox=1`。選擇正常、忙線、未接或首則回覆失敗，選人物後按模擬外撥。接聽後可模擬說話或打字。首則失敗時按送出重試。關閉視窗可看本次事件紀錄，選下一位即清除。沙盒停用真實外撥、AI 和麥克風。朗讀仍使用裝置語音服務，請勿輸入敏感資料。
+
+## 私人 AI 語音沙盒
+
+此模式使用獨立的 voice-server.js，沒有電話外撥路由。僅在可信任的私人環境運行，勿直接對外開放。GitHub Pages 仍提供原本的腳本體驗。
+
+1. Linux x64 使用 Node 24，執行 `npm ci --ignore-scripts`，再執行 `bash scripts/voice-models.sh`。需 curl、tar、bzip2 與 sha256sum。模型不進版控。
+2. 執行 `npm run voice`，預設 3000 埠。手機透過有登入保護的 HTTPS 網址開啟 `/?sandbox=voice`。需要支援 AudioWorklet、麥克風與 Web Audio 的新版 Safari 或 Chrome。原本的四種測試仍在 `/?sandbox=1`。
+3. 選人後點開啟麥克風對話。建議戴耳機，顯示「正在聽」再說話，每段最長約 14 秒。安靜約 0.8 秒後送出，接著播放回答。可略過朗讀、暫停收音或打字。切至背景和掛斷會停止麥克風。
+4. 服務啟動後，用 `BASE_URL=http://localhost:3000 node scripts/test-live.mjs` 在 Chromium 驗證，需 ffmpeg。測試將模型附帶的中文錄音透過虛擬麥克風送入實際辨識、推論與播放流程。可用 SAMPLE 指定其他錄音。
+
+每段單聲道語音傳到私人伺服器，使用 sherpa-onnx Paraformer 中文辨識、Qwen2.5-1.5B-Instruct GGUF 和 OpenCC，保留最近三輪文字作為上下文。優先用裝置的中文語音（可能經由系統雲端服務），沒有可用聲線時使用 sherpa-onnx VITS AISHELL-3。程式不寫入通話錄音檔。單一使用者測試，推論忙碌時可能需要重送。模型可能誤聽或生成錯誤資訊，請勿提供私人資料。
