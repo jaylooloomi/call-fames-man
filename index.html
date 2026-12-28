@@ -7,9 +7,27 @@
   <title>名人來電 • Hello Legends</title>
   <link rel="stylesheet" href="style.css" />
   <header>
-    <b><i>☎</i> 名人來電</b><small id="mode">模擬通話</small>
+    <b><i>☎</i> 名人來電</b><small id="mode">模擬通話</small
+    ><a id="toggle" href="?sandbox=1">測試沙盒</a>
   </header>
   <main>
+    <aside hidden id="lab">
+      <strong>通話沙盒</strong>
+      <label
+        >測試情境
+        <select id="scenario">
+          <option value="ok">正常接通</option>
+          <option value="busy">外撥忙線</option>
+          <option value="missed">5 秒未接</option>
+          <option value="fail">首則回覆失敗</option>
+        </select></label
+      >
+      <p>
+        選人物 → 模擬外撥 → 接聽 →
+        模擬說話。只在頁面演練，不撥真電話、不開麥克風、不呼叫 AI。
+      </p>
+      <ol id="events" aria-live="polite"></ol>
+    </aside>
     <section>
       <div>
         <small>✦　北極特別來電</small>

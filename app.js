@@ -17,8 +17,22 @@ const dialog = $("dialog"),
 const standalone =
   location.hostname.endsWith(".github.io") ||
   location.pathname.startsWith("/call-fames-man/");
-const config = standalone ? {} : await fetch("/config").then((r) => r.json());
-const mode = config.ai ? "AI 模擬" : "腳本體驗";
+const sandbox = new URLSearchParams(location.search).get("sandbox") === "1";
+const scenario = $("#scenario");
+if (sandbox) {
+  $("#lab").hidden = false;
+  $("#toggle").textContent = "離開沙盒";
+  $("#toggle").href = location.pathname;
+}
+function trace(message) {
+  if (!sandbox) return;
+  const item = document.createElement("li");
+  item.textContent = message;
+  $("#events").append(item);
+}
+const config =
+  sandbox || standalone ? {} : await fetch("/config").then((r) => r.json());
+const mode = sandbox ? "測試沙盒" : config.ai ? "AI 模擬" : "腳本體驗";
 $("#mode").textContent = "● " + mode;
 function button(parent, label, fn) {
   const b = document.createElement("button");
@@ -81,7 +95,10 @@ let timer,
   audio,
   rec,
   session = 0;
-function stop() {
+let pending;
+function stop(reason = "關閉") {
+  if (!$("#end").hidden) trace(reason);
+  clearTimeout(pending);
   session++;
   finish();
   clearInterval(timer);
@@ -94,9 +111,9 @@ function stop() {
   controls.replaceChildren();
 }
 $("#close").onclick = () => dialog.close();
-dialog.onclose = stop;
+dialog.onclose = () => stop();
 $("#end").onclick = () => {
-  stop();
+  stop("掛斷");
   status.textContent = "通話結束";
   note.textContent = "關閉後清除畫面上的對話";
 };
@@ -112,44 +129,69 @@ function choose(id) {
     mode +
     "・請保持頁面開啟。語音辨識可能由瀏覽器傳至雲端。" +
     (config.ai ? "對話將傳送至 OpenAI。" : "僅有預設回覆。");
+  if (sandbox) {
+    $("#events").replaceChildren();
+    trace(p.name);
+    note.textContent =
+      "沙盒 · " + scenario.selectedOptions[0].textContent + " · 不會撥出電話";
+  }
   dialog.showModal();
-  for (const delay of [0, 10, 30])
-    button(controls, delay ? delay + " 秒後" : "立即來電", () => {
-      controls.replaceChildren();
-      synth?.cancel();
-      $("#end").hidden = false;
-      if (window.AudioContext) audio = new AudioContext();
-      let left = delay;
-      function tick() {
-        if (left > 0) {
-          status.textContent = left-- + " 秒後來電";
-          return;
-        }
-        clearInterval(timer);
-        status.textContent = "模擬來電中…";
-        function ring() {
-          if (!audio) return;
-          const tone = audio.createOscillator(),
-            volume = audio.createGain();
-          volume.gain.value = 0.055;
-          tone.frequency.value = 440;
-          tone.connect(volume).connect(audio.destination);
-          tone.start();
-          tone.stop(audio.currentTime + 0.45);
-        }
-        ring();
-        timer = setInterval(ring, 1800);
-        button(controls, "☎ 接聽", () => {
+  for (const delay of sandbox ? [1] : [0, 10, 30])
+    button(
+      controls,
+      sandbox ? "模擬外撥" : delay ? delay + " 秒後" : "立即來電",
+      () => {
+        controls.replaceChildren();
+        synth?.cancel();
+        $("#end").hidden = false;
+        if (window.AudioContext) audio = new AudioContext();
+        trace("外撥中");
+        let left = delay;
+        function tick() {
+          if (left > 0) {
+            status.textContent = sandbox ? "模擬外撥中…" : left + " 秒後來電";
+            left--;
+            return;
+          }
           clearInterval(timer);
-          audio?.close();
-          audio = null;
-          controls.replaceChildren();
-          connect(id, p, token);
-        });
-      }
-      timer = setInterval(tick, 1000);
-      tick();
-    });
+          function terminate(message) {
+            stop(message);
+            status.textContent = message;
+            note.textContent = "關閉後可查看紀錄並切換情境";
+          }
+          if (sandbox && scenario.value === "busy")
+            return terminate("對方忙線");
+          trace("響鈴");
+          status.textContent = "模擬來電中…";
+          if (sandbox && scenario.value === "missed") {
+            status.textContent = "模擬響鈴中，5 秒後轉為未接";
+            pending = setTimeout(() => terminate("未接來電"), 5000);
+          }
+          function ring() {
+            if (!audio) return;
+            const tone = audio.createOscillator(),
+              volume = audio.createGain();
+            volume.gain.value = 0.055;
+            tone.frequency.value = 440;
+            tone.connect(volume).connect(audio.destination);
+            tone.start();
+            tone.stop(audio.currentTime + 0.45);
+          }
+          ring();
+          timer = setInterval(ring, 1800);
+          if (sandbox && scenario.value === "missed") return;
+          button(controls, "☎ 接聽", () => {
+            clearInterval(timer);
+            audio?.close();
+            audio = null;
+            controls.replaceChildren();
+            connect(id, p, token);
+          });
+        }
+        timer = setInterval(tick, 1000);
+        tick();
+      },
+    );
   if (config.phone)
     button(controls, "撥至預設手機（計費）", async () => {
       const pin = prompt("請確認收話者已同意並輸入外撥 PIN");
@@ -165,6 +207,7 @@ function choose(id) {
     });
 }
 function connect(id, p, token) {
+  trace("已接聽");
   background();
   const history = [];
   let turn = 0;
@@ -204,7 +247,13 @@ function connect(id, p, token) {
     duck(true);
     r.start();
   });
-  mic.hidden = !Recognition;
+  mic.hidden = sandbox || !Recognition;
+  let failOnce = sandbox && scenario.value === "fail";
+  if (sandbox) {
+    note.textContent =
+      "用預設台詞模擬說話，或自行打字。掛斷並關閉後可查看紀錄。";
+    button(controls, "模擬說話", () => send(id === 0 ? "聖誕快樂" : "你是誰"));
+  }
   function add(text, me = false) {
     history.push(text);
     if (history.length > 14) history.splice(0, 2);
@@ -239,6 +288,18 @@ function connect(id, p, token) {
     add(text, true);
     status.textContent = "思考中…";
     try {
+      if (sandbox) {
+        trace("送出訊息");
+        await new Promise((resolve) => setTimeout(resolve, 550));
+        if (session !== token) return;
+        if (failOnce) {
+          failOnce = false;
+          trace("回覆失敗");
+          throw Error();
+        }
+        trace("收到回覆");
+        note.textContent = "模擬回覆成功 · 掛斷並關閉後可查看紀錄";
+      }
       if (!config.ai) {
         add(demo(p, text, turn++));
         return;
@@ -251,7 +312,9 @@ function connect(id, p, token) {
         history.pop();
         log.lastChild.remove();
         form.elements[0].value = text;
-        note.textContent = "連線失敗，請稍後重試";
+        note.textContent = sandbox
+          ? "模擬連線失敗，按「送出」重試"
+          : "連線失敗，請稍後重試";
       }
     } finally {
       busy = false;
