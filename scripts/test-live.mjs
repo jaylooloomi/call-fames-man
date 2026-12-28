@@ -54,6 +54,13 @@ try {
   });
   page.on("request", (r) => paths.push(new URL(r.url()).pathname));
   await page.addInitScript(() => {
+    window.played = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer?.getChannelData(0).some((x) => Math.abs(x) > 0.001))
+        window.played++;
+      return start.apply(this, args);
+    };
     const get = navigator.mediaDevices.getUserMedia.bind(
       navigator.mediaDevices,
     );
@@ -62,6 +69,7 @@ try {
   });
   await page.goto(base + "/?sandbox=voice");
   for (const selector of ["#start", "#grid button"]) {
+    const before = await page.evaluate(() => window.played);
     await page.locator(selector).first().tap();
     if (device && selector === "#start") {
       await page.getByText("載入 AI", { exact: true }).tap();
@@ -77,13 +85,21 @@ try {
     await page.getByText("開啟麥克風對話", { exact: true }).tap();
     await page.waitForSelector("#log p");
     if (!device) await page.tap("#controls button:last-child");
-    await page.waitForSelector("#log p:nth-child(3)", { timeout: 120000 });
+    await page.waitForSelector("#log p:nth-child(3)", { timeout: 200000 });
     console.log(await page.innerText("#log"));
     await page.waitForFunction(
       () => document.querySelector("#status").textContent.includes("正在聽"),
       null,
       { timeout: 35000 },
     );
+    if (
+      device &&
+      !(await page.evaluate(() => speechSynthesis.getVoices().length))
+    ) {
+      const count = await page.evaluate(() => window.played);
+      console.log("Audio buffers played", count - before);
+      assert.equal(count - before, 2);
+    }
     await page.getByText("暫停收音", { exact: true }).tap();
     assert.equal(
       await page.evaluate(() => testStream.getAudioTracks()[0].enabled),

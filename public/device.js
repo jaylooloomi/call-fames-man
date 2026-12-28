@@ -102,5 +102,6 @@ export async function answer(id, history, signal) {
       sampling: { temp: 0.55 },
     },
   );
-  return response.trim();
+  const text = response.trim();
+  return text.match(/^[\s\S]*?[。！？](?:[^。！？]*[。！？])?/)?.[0] || text;
 }
