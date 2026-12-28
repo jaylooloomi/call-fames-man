@@ -1,3 +1,4 @@
+import { cast } from "./cast.js";
 import { styleSpeech, duck } from "./scenes.js";
 const $ = (s) => document.querySelector(s);
 function pcm(frames, rate) {
@@ -105,7 +106,7 @@ export function startLive(id, p, stop, device) {
     try {
       const u = synth && new SpeechSynthesisUtterance(text);
       if (u) styleSpeech(u);
-      if (u && (u.voice || device)) {
+      if (u?.voice) {
         try {
           await new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
@@ -132,19 +133,26 @@ export function startLive(id, p, stop, device) {
           if (signal.aborted) return;
         }
       }
-      if (device) throw Error("No system voice");
+
       let skipped = false;
       skip = () => {
         skipped = true;
       };
-      const r = await request("speak", { id, text: text.slice(0, 240) });
-      const samples = new Float32Array(await r.arrayBuffer());
+      let samples, rate;
+      if (device) {
+        status.textContent = "準備中文朗讀…";
+        const { speak } = await import("./offline-speech.js");
+        if (skipped || signal.aborted) return;
+        samples = await speak(text, cast.get(p.name));
+        rate = 8000;
+      } else {
+        const r = await request("speak", { id, text: text.slice(0, 240) });
+        samples = new Float32Array(await r.arrayBuffer());
+        rate = Number(r.headers.get("X-Rate"));
+      }
       if (skipped || signal.aborted) return;
-      const buffer = ctx.createBuffer(
-        1,
-        samples.length,
-        Number(r.headers.get("X-Rate")),
-      );
+      status.textContent = p.name + " 正在說話";
+      const buffer = ctx.createBuffer(1, samples.length, rate);
       buffer.copyToChannel(samples, 0);
       playing = ctx.createBufferSource();
       playing.buffer = buffer;

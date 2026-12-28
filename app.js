@@ -55,7 +55,7 @@ if (live) {
   $("#start").textContent = "🎙 和聖誕老人說話";
   if (deviceMode) {
     lab.innerHTML =
-      "<strong>AI 語音沙盒 · 免登入</strong><p>先選人物，再載入 AI。首次約 500 MB，建議用 Wi-Fi 和新版 Safari 或 Chrome。語音辨識與對話在本機運算，朗讀可能使用系統雲端服務。請勿透露個資。</p>";
+      "<strong>AI 語音沙盒 · 免登入</strong><p>先選人物，再載入 AI。首次約 500–550 MB，建議用 Wi-Fi 和新版 Safari 或 Chrome。語音辨識與對話在本機運算，朗讀可能使用系統雲端服務。請勿透露個資。</p>";
     const share = button(lab, "分享測試連結", async () => {
       try {
         if (navigator.share)
@@ -198,7 +198,7 @@ function choose(id) {
     }
     if (!deviceMode || device) ready();
     else {
-      note.textContent = "首次約 500 MB，載入完成後才會請求麥克風權限。";
+      note.textContent = "首次約 500–550 MB，載入完成後才會請求麥克風權限。";
       const load = button(controls, "載入 AI", async () => {
         load.disabled = true;
         load.textContent = "準備模型…";
