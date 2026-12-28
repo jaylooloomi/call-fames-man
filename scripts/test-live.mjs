@@ -20,20 +20,31 @@ execFileSync("ffmpeg", [
   "1",
   sample,
 ]);
-const browser = await chromium.launch({
-  executablePath: process.env.CHROME || "/usr/bin/chromium",
-  args: [
-    "--no-sandbox",
-    "--use-fake-ui-for-media-stream",
-    "--use-fake-device-for-media-stream",
-    "--use-file-for-fake-audio-capture=" + sample,
-  ],
-});
+const device = process.env.DEVICE === "1";
+const browser = await chromium.launchPersistentContext(
+  process.env.PROFILE || "",
+  {
+    isMobile: true,
+    hasTouch: true,
+    viewport: { width: 390, height: 844 },
+    executablePath: process.env.CHROME || "/usr/bin/chromium",
+    args: [
+      "--no-sandbox",
+      "--use-fake-ui-for-media-stream",
+      "--use-fake-device-for-media-stream",
+      "--use-file-for-fake-audio-capture=" + sample,
+    ],
+  },
+);
 try {
   const page = await browser.newPage({
     isMobile: true,
     hasTouch: true,
     viewport: { width: 390, height: 844 },
+  });
+  page.on("console", (m) => {
+    if (["warning", "error"].includes(m.type()))
+      console.log(m.text().slice(0, 180));
   });
   const errors = [],
     paths = [];
@@ -52,10 +63,21 @@ try {
   await page.goto(base + "/?sandbox=voice");
   for (const selector of ["#start", "#grid button"]) {
     await page.locator(selector).first().tap();
+    if (device && selector === "#start") {
+      await page.getByText("載入 AI", { exact: true }).tap();
+      await page.waitForFunction(
+        () =>
+          /開啟麥克風對話|重新載入/.test(
+            document.querySelector("#controls").innerText,
+          ),
+        null,
+        { timeout: 600000 },
+      );
+    }
     await page.getByText("開啟麥克風對話", { exact: true }).tap();
     await page.waitForSelector("#log p");
-    await page.tap("#controls button:last-child");
-    await page.waitForSelector("#log p:nth-child(3)", { timeout: 40000 });
+    if (!device) await page.tap("#controls button:last-child");
+    await page.waitForSelector("#log p:nth-child(3)", { timeout: 120000 });
     console.log(await page.innerText("#log"));
     await page.waitForFunction(
       () => document.querySelector("#status").textContent.includes("正在聽"),
@@ -73,7 +95,8 @@ try {
     await page.tap("#close");
   }
   assert(!paths.includes("/dial"));
-  assert(paths.includes("/api/hear") && paths.includes("/api/answer"));
+  if (device) assert(!paths.some((p) => p.startsWith("/api/")));
+  else assert(paths.includes("/api/hear") && paths.includes("/api/answer"));
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();

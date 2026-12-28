@@ -14,7 +14,7 @@ function pcm(frames, rate) {
   }
   return out;
 }
-export function startLive(id, p, stop) {
+export function startLive(id, p, stop, device) {
   const form = $("form"),
     controls = $("#controls"),
     log = $("#log"),
@@ -105,7 +105,7 @@ export function startLive(id, p, stop) {
     try {
       const u = synth && new SpeechSynthesisUtterance(text);
       if (u) styleSpeech(u);
-      if (u?.voice) {
+      if (u && (u.voice || device)) {
         try {
           await new Promise((resolve, reject) => {
             const timer = setTimeout(() => {
@@ -132,6 +132,7 @@ export function startLive(id, p, stop) {
           if (signal.aborted) return;
         }
       }
+      if (device) throw Error("No system voice");
       let skipped = false;
       skip = () => {
         skipped = true;
@@ -172,7 +173,9 @@ export function startLive(id, p, stop) {
     try {
       if (audio) {
         status.textContent = "辨識中…";
-        text = (await (await request("hear", audio, true)).json()).text;
+        text = device
+          ? await device.hear(audio)
+          : (await (await request("hear", audio, true)).json()).text;
         if (!text) {
           note.textContent = "沒聽清楚，請再說一次。";
           return;
@@ -181,12 +184,18 @@ export function startLive(id, p, stop) {
       if (signal.aborted) return;
       line(text, true);
       status.textContent = "思考中…";
-      const answer = (
-        await (
-          await request("answer", { id, history: [...history.slice(-6), text] })
-        ).json()
-      ).answer;
+      const answer = device
+        ? await device.answer(id, [...history, text], signal)
+        : (
+            await (
+              await request("answer", {
+                id,
+                history: [...history.slice(-6), text],
+              })
+            ).json()
+          ).answer;
       if (signal.aborted) return;
+      if (!answer) throw Error("empty answer");
       history.push(text, answer);
       if (history.length > 6) history.splice(0, 2);
       await talk(answer);

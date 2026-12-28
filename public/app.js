@@ -33,7 +33,17 @@ function trace(message) {
 }
 const config =
   sandbox || standalone ? {} : await fetch("/config").then((r) => r.json());
-const live = !!config.voice;
+const deviceMode =
+  standalone && new URLSearchParams(location.search).get("sandbox") === "voice";
+const live = !!config.voice || deviceMode;
+let device, loading;
+if (standalone && !live) {
+  const link = document.createElement("a");
+  link.href = "?sandbox=voice";
+  link.className = "voice-link";
+  link.textContent = "🎙 進入 AI 語音沙盒";
+  $("main").prepend(link);
+}
 let endLive;
 if (live) {
   $("#toggle").href = "?sandbox=1";
@@ -43,6 +53,22 @@ if (live) {
   lab.innerHTML =
     "<strong>即時 AI 語音沙盒</strong><p>選擇人物，開啟麥克風後用中文交談。停頓時自動送出，聽完回覆再說下一句。音訊與文字由私人雲端處理，裝置朗讀可能使用系統語音服務。請勿透露個資。全程不撥電話。</p>";
   $("#start").textContent = "🎙 和聖誕老人說話";
+  if (deviceMode) {
+    lab.innerHTML =
+      "<strong>AI 語音沙盒 · 免登入</strong><p>先選人物，再載入 AI。首次約 500 MB，建議用 Wi-Fi 和新版 Safari 或 Chrome。語音辨識與對話在本機運算，朗讀可能使用系統雲端服務。請勿透露個資。</p>";
+    const share = button(lab, "分享測試連結", async () => {
+      try {
+        if (navigator.share)
+          await navigator.share({ title: document.title, url: location.href });
+        else {
+          await navigator.clipboard.writeText(location.href);
+          share.textContent = "已複製網址";
+        }
+      } catch (e) {
+        if (e.name !== "AbortError") prompt("複製測試網址", location.href);
+      }
+    });
+  }
 }
 const mode = live
   ? "AI 語音"
@@ -157,15 +183,45 @@ function choose(id) {
   }
   dialog.showModal();
   if (live) {
-    note.textContent =
-      "允許收音後，會將每段語音送至私人雲端辨識。切換到背景會掛斷。";
-    button(controls, "開啟麥克風對話", () => {
+    function ready() {
       controls.replaceChildren();
-      synth?.cancel();
-      $("#end").hidden = false;
-      background();
-      endLive = startLive(id, p, () => $("#end").click());
-    });
+      note.textContent = deviceMode
+        ? "說完停頓一秒，等對方回答後再說。切換到背景會掛斷。"
+        : "允許收音後，會將每段語音送至私人雲端辨識。切換到背景會掛斷。";
+      button(controls, "開啟麥克風對話", () => {
+        controls.replaceChildren();
+        synth?.cancel();
+        $("#end").hidden = false;
+        background();
+        endLive = startLive(id, p, () => $("#end").click(), device);
+      });
+    }
+    if (!deviceMode || device) ready();
+    else {
+      note.textContent = "首次約 500 MB，載入完成後才會請求麥克風權限。";
+      const load = button(controls, "載入 AI", async () => {
+        load.disabled = true;
+        load.textContent = "準備模型…";
+        try {
+          loading ??= import("./device.js").then(async (m) => {
+            await m.init((msg) => {
+              if (load.isConnected) load.textContent = msg;
+            });
+            return m;
+          });
+          device = await loading;
+          if (session === token) ready();
+        } catch (e) {
+          console.warn(e);
+          loading = null;
+          if (session !== token) return;
+          load.disabled = false;
+          load.textContent = "重新載入";
+          note.textContent =
+            "載入失敗。請確認能連上 Hugging Face 和 jsDelivr，關閉其他分頁釋放記憶體後再試。";
+        }
+      });
+    }
     return;
   }
   for (const delay of sandbox ? [1] : [0, 10, 30])

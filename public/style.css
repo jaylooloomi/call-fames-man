@@ -327,3 +327,20 @@ dialog {
     font-size: 11px;
   }
 }
+.voice-link {
+  display: block;
+  background: #ffce68;
+  color: #163e37;
+  text-align: center;
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 14px;
+  text-decoration: none;
+  font-weight: bold;
+}
+#lab button {
+  background: #164a40;
+  color: white;
+  margin-top: 10px;
+  padding: 9px 14px;
+}
