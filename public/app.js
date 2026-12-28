@@ -167,6 +167,7 @@ function choose(id) {
 function connect(id, p, token) {
   background();
   const history = [];
+  let turn = 0;
   let busy = false;
   form.hidden = false;
   status.textContent = "通話中 · " + mode;
@@ -238,8 +239,8 @@ function connect(id, p, token) {
     add(text, true);
     status.textContent = "思考中…";
     try {
-      if (standalone) {
-        add(demo(p, text, history.length / 2 - 1));
+      if (!config.ai) {
+        add(demo(p, text, turn++));
         return;
       }
       const r = await post("/chat", { id, history: history.slice(-12) });

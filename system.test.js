@@ -114,6 +114,13 @@ test("catalog, phone webhook and browser", async (t) => {
   await page.click("#controls button:last-child");
   await page.waitForSelector("#log p:nth-child(3)");
   assert.match(await page.evaluate(() => window.spoken.at(-1)), /北極工坊/);
+  const responses = [];
+  for (let i = 0; i < 10; i++) {
+    await page.fill("form input", "平安");
+    await page.press("form input", "Enter");
+    responses.push(await page.locator("#log p").last().innerText());
+  }
+  assert.equal(new Set(responses.slice(-3)).size, 3);
   assert.deepEqual(errors, []);
 });
 test("AI request and provider response via mock", async (t) => {

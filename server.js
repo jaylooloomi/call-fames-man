@@ -1,3 +1,4 @@
+import { demo } from "./public/demo.js";
 import { cast } from "./public/cast.js";
 import express from "express";
 import twilio from "twilio";
@@ -23,23 +24,9 @@ function opening(p) {
 }
 async function reply(p, history) {
   const input = history.at(-1).content;
-  if (!env.OPENAI_API_KEY) {
-    if (/再說|重複/.test(input)) return p.question;
-    if (/你是誰|主題/.test(input))
-      return (
-        "我是" +
-        p.name +
-        "的模擬角色。今天的主題是" +
-        p.topic +
-        "。" +
-        p.question
-      );
-    return [
-      "你提到「" + input.slice(0, 30) + "」。能說說為什麼嗎？",
-      "如果換個角度思考，你會改變答案嗎？",
-      "回到今天的主題，" + p.question,
-    ][Math.floor((history.length - 1) / 2) % 3];
-  }
+  if (!env.OPENAI_API_KEY)
+    return demo(p, input, Math.floor((history.length - 1) / 2));
+  history = history.slice(-12);
   const r = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     signal: AbortSignal.timeout(10000),
@@ -137,7 +124,7 @@ app.post("/voice/:id", async (req, res) => {
   } else if (req.body.SpeechResult) {
     h.push({ role: "user", content: req.body.SpeechResult });
     try {
-      h.push({ role: "assistant", content: await reply(p, h.slice(-12)) });
+      h.push({ role: "assistant", content: await reply(p, h) });
     } catch {
       v.say({ language: "zh-TW" }, "連線異常，請稍後再試。");
       v.hangup();
